@@ -1,28 +1,49 @@
 % Facts and dynamic predicates
-:- dynamic(posisi/2).
-:- dynamic(pemain/4).
-:- dynamic(investasi/3).
-:- dynamic(jebakan/2).
-:- dynamic(sudah_mulai/1).
-:- dynamic(camel_finished/1).
-:- dynamic(camel_lap/2).
-:- dynamic(dadu_sudah_keluar/1). % To track which camels have moved in the current round
+:- dynamic(posisi/2). % (Warna, Posisi)
+:- dynamic(pemain/4). % (Nama, Poin, Kartu, Jebakan)
+:- dynamic(investasi/3). % (Pemain, Warna, Urutan)
+:- dynamic(jebakan/2). % (Lokasi, Jenis)
+:- dynamic(sudah_mulai/1). % Flag to check if the game has started
+:- dynamic(camel_finished/1). % List of camels that have finished
+:- dynamic(camel_lap/2). % Number of laps completed by each camel
+:- dynamic(dadu_sudah_keluar/1). % List of camels that have moved in the current round
+:- dynamic(current_player_order/1). % List of players in order of turns
 
 % Edge movement mapping - clockwise from 'S'
-next_pos('S','A'). next_pos('A','B'). next_pos('B','C'). next_pos('C','D').
-next_pos('D','E'). next_pos('E','F'). next_pos('F','G'). next_pos('G','H').
-next_pos('H','I'). next_pos('I','J'). next_pos('J','K'). next_pos('K','L').
-next_pos('L','M'). next_pos('M','N'). next_pos('N','O'). next_pos('O','S').
+next_pos('S','O'). 
+next_pos('O','N'). 
+next_pos('N','M'). 
+next_pos('M','L').
+next_pos('L','K'). 
+next_pos('K','J'). 
+next_pos('J','I').
+next_pos('I','H'). 
+next_pos('H','G'). 
+next_pos('G','F').
+next_pos('F','E'). 
+next_pos('E','D').
+next_pos('D','C').
+next_pos('C','B').
+next_pos('B','A').
+next_pos('A','S').
 
-% Position to coordinate mapping
-konversi_koordinat('S', (1,1)). konversi_koordinat('A', (1,2)).
-konversi_koordinat('B', (1,3)). konversi_koordinat('C', (1,4)).
-konversi_koordinat('D', (1,5)). konversi_koordinat('E', (2,5)).
-konversi_koordinat('F', (3,5)). konversi_koordinat('G', (4,5)).
-konversi_koordinat('H', (5,5)). konversi_koordinat('I', (5,4)).
-konversi_koordinat('J', (5,3)). konversi_koordinat('K', (5,2)).
-konversi_koordinat('L', (5,1)). konversi_koordinat('M', (4,1)).
-konversi_koordinat('N', (3,1)). konversi_koordinat('O', (2,1)).
+% Position to coordinate mapping (clockwise)
+konversi_koordinat('S', (1,1)). 
+konversi_koordinat('O', (2,1)). 
+konversi_koordinat('N', (3,1)).
+konversi_koordinat('M', (4,1)). 
+konversi_koordinat('L', (5,1)). 
+konversi_koordinat('K', (5,2)).
+konversi_koordinat('J', (5,3)). 
+konversi_koordinat('I', (5,4)). 
+konversi_koordinat('H', (5,5)).
+konversi_koordinat('G', (4,5)). 
+konversi_koordinat('F', (3,5)). 
+konversi_koordinat('E', (2,5)).
+konversi_koordinat('D', (1,5)). 
+konversi_koordinat('C', (1,4)). 
+konversi_koordinat('B', (1,3)).
+konversi_koordinat('A', (1,2)).
 
 % Start the game
 startGame :-
@@ -96,12 +117,30 @@ buat_papan :-
 buat_jejak_dadu :-
     retractall(jebakan(_, _)).
 
+% Helper predicate to rotate list
+rotate_list([], []).
+rotate_list([H|T], Rotated) :- 
+    append(T, [H], Rotated).
+
 % Main game loop
 jalankan_giliran :-
     (camel_finished(_) -> akhiri_permainan;
-    findall(Nama, pemain(Nama, _, _, _), DaftarPemain),
+    (current_player_order(DaftarPemain) ->
+        true
+    ;
+        findall(Nama, pemain(Nama, _, _, _), InitialOrder),
+        asserta(current_player_order(InitialOrder)),
+        DaftarPemain = InitialOrder
+    ),
     jalankan_giliran_pemain(DaftarPemain),
-    (semua_dadu_sudah_keluar -> reset_dadu; true),
+    (semua_dadu_sudah_keluar -> 
+        rotate_list(DaftarPemain, RotatedOrder),
+        retractall(current_player_order(_)),
+        asserta(current_player_order(RotatedOrder)),
+        reset_dadu
+    ; 
+        true
+    ),
     jalankan_giliran).
 
 jalankan_giliran_pemain([]).
@@ -109,6 +148,7 @@ jalankan_giliran_pemain([Nama|T]) :-
     (camel_finished(_) -> true;
     giliran_pemain(Nama),
     jalankan_giliran_pemain(T)).
+
 
 % Player's turn
 % Giliran pemain
@@ -265,51 +305,61 @@ lakukan_investasi(Nama) :-
 % Display the map
 tampilkan_peta :-
     write('Posisi unta di papan 5x5:'), nl,
-    write('       1      2      3      4      5'), nl,
-    write('  +-------+-------+-------+-------+-------+'), nl,
+    write('          1                 2               3                4                 5'), nl,
+    write('  +----------------+----------------+----------------+----------------+----------------+'), nl,
     tampilkan_baris(1),
-    write('  +-------+-------+-------+-------+-------+'), nl,
+    write('  +----------------+----------------+----------------+----------------+----------------+'), nl,
     tampilkan_baris(2),
-    write('  +-------+-------+-------+-------+-------+'), nl,
+    write('  +----------------+----------------+----------------+----------------+----------------+'), nl,
     tampilkan_baris(3),
-    write('  +-------+-------+-------+-------+-------+'), nl,
+    write('  +----------------+----------------+----------------+----------------+----------------+'), nl,
     tampilkan_baris(4),
-    write('  +-------+-------+-------+-------+-------+'), nl,
+    write('  +----------------+----------------+----------------+----------------+----------------+'), nl,
     tampilkan_baris(5),
-    write('  +-------+-------+-------+-------+-------+'), nl.
+    write('  +----------------+----------------+----------------+----------------+----------------+'), nl.
 
 tampilkan_baris(Y) :-
-    write(Y), write(' |'),
+    write(Y), write('  '),
     tampilkan_kolom(Y, 1),
     tampilkan_kolom(Y, 2),
     tampilkan_kolom(Y, 3),
     tampilkan_kolom(Y, 4),
     tampilkan_kolom(Y, 5),
-    write('|'), nl.
+    write(' '), nl.
 
 tampilkan_kolom(Y, X) :-
     write(' '),
     (is_valid_position(X, Y) ->
         tampilkan_isi(X, Y);
         write('       ')),
-    write('|').
+    write(' ').
 
 tampilkan_isi(X, Y) :-
     findall(Unta, (posisi(Unta, Pos), konversi_koordinat(Pos, (X,Y))), Untas),
-    (Untas = [] -> write('      ');
-    format_untas(Untas)),
+    (Untas = [] -> 
+        write('       ');
+        format_untas_spaced(Untas)
+    ),
     findall((Lok,Jenis), (jebakan(Lok,Jenis), konversi_koordinat(Lok,(X,Y))), Traps),
-    (Traps = [] -> write(' ');
-    [(_, Jenis)|_] = Traps,
-    (Jenis = maju -> write('(>)');
-    Jenis = mundur -> write('(<)'))).
+    (Traps = [] -> 
+        write(' ');
+        [(_, Jenis)|_] = Traps,
+        (Jenis = maju -> write('(>)');
+         Jenis = mundur -> write('(<)'))
+    ).
 
-format_untas([]).
-format_untas([Unta|T]) :-
+% Modified format_untas to handle spacing
+format_untas_spaced([]).
+format_untas_spaced([Unta|T]) :-
     unta_symbol(Unta, Symbol),
-    write(Symbol), write(' '),
-    format_untas(T).
+    write('['), write(Symbol), write(']'),
+    (T = [] -> 
+        write('   ');  % 3 spaces after last camel
+        write(' '))
+    ,
+    format_untas_spaced(T).
 
+% Symbol representation for camels
 unta_symbol(merah, 'UM').
 unta_symbol(kuning, 'UK').
 unta_symbol(hijau, 'UH').
