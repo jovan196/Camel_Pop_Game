@@ -4,10 +4,10 @@
 :- dynamic(investasi/3). % (Pemain, Warna, Urutan)
 :- dynamic(jebakan/2). % (Lokasi, Jenis)
 :- dynamic(sudah_mulai/1). % Flag to check if the game has started
-:- dynamic(camel_finished/1). % List of camels that have finished
-:- dynamic(camel_lap/2). % Number of laps completed by each camel
+:- dynamic(unta_beres/1). % List of camels that have finished
+:- dynamic(putaran_unta/2). % Number of laps completed by each camel
 :- dynamic(dadu_sudah_keluar/1). % List of camels that have moved in the current round
-:- dynamic(current_player_order/1). % List of players in order of turns
+:- dynamic(urutan_player_sekarang/1). % List of players in order of turns
 
 % Edge movement mapping - clockwise from 'S'
 next_pos('S','O'). 
@@ -99,8 +99,8 @@ tampilkan_atribut_pemain :-
 buat_papan :-
     retractall(posisi(_, _)),
     retractall(sudah_mulai(_)),
-    retractall(camel_finished(_)),
-    retractall(camel_lap(_, _)),
+    retractall(unta_beres(_)),
+    retractall(putaran_unta(_, _)),
     retractall(dadu_sudah_keluar(_)),
     asserta(sudah_mulai(true)),
     asserta(posisi(merah, 'S')),
@@ -108,11 +108,11 @@ buat_papan :-
     asserta(posisi(hijau, 'S')),
     asserta(posisi(biru, 'S')),
     asserta(posisi(putih, 'S')),
-    asserta(camel_lap(merah, 0)),
-    asserta(camel_lap(kuning, 0)),
-    asserta(camel_lap(hijau, 0)),
-    asserta(camel_lap(biru, 0)),
-    asserta(camel_lap(putih, 0)).
+    asserta(putaran_unta(merah, 0)),
+    asserta(putaran_unta(kuning, 0)),
+    asserta(putaran_unta(hijau, 0)),
+    asserta(putaran_unta(biru, 0)),
+    asserta(putaran_unta(putih, 0)).
 
 buat_jejak_dadu :-
     retractall(jebakan(_, _)).
@@ -124,19 +124,19 @@ rotate_list([H|T], Rotated) :-
 
 % Main game loop
 jalankan_giliran :-
-    (camel_finished(_) -> akhiri_permainan;
-    (current_player_order(DaftarPemain) ->
+    (unta_beres(_) -> akhiri_permainan;
+    (urutan_player_sekarang(DaftarPemain) ->
         true
     ;
         findall(Nama, pemain(Nama, _, _, _), InitialOrder),
-        asserta(current_player_order(InitialOrder)),
+        asserta(urutan_player_sekarang(InitialOrder)),
         DaftarPemain = InitialOrder
     ),
     jalankan_giliran_pemain(DaftarPemain),
     (semua_dadu_sudah_keluar -> 
         rotate_list(DaftarPemain, RotatedOrder),
-        retractall(current_player_order(_)),
-        asserta(current_player_order(RotatedOrder)),
+        retractall(urutan_player_sekarang(_)),
+        asserta(urutan_player_sekarang(RotatedOrder)),
         reset_dadu
     ; 
         true
@@ -145,7 +145,7 @@ jalankan_giliran :-
 
 jalankan_giliran_pemain([]).
 jalankan_giliran_pemain([Nama|T]) :-
-    (camel_finished(_) -> true;
+    (unta_beres(_) -> true;
     giliran_pemain(Nama),
     jalankan_giliran_pemain(T)).
 
@@ -190,18 +190,18 @@ jalankan_unta(Nama) :-
         write(' bergerak '), write(Langkah), write(' langkah.'), nl,
         move_camel(PosisiAwal, Langkah, PosisiBaru, PassedS),
         % Update lap count if camel passed 'S'
-        camel_lap(Warna, LapCount),
+        putaran_unta(Warna, LapCount),
         ( PassedS, LapCount = 0 ->
             LapCount1 is LapCount + 1,
-            retract(camel_lap(Warna, LapCount)),
-            asserta(camel_lap(Warna, LapCount1)),
+            retract(putaran_unta(Warna, LapCount)),
+            asserta(putaran_unta(Warna, LapCount1)),
             write('Unta '), write(Warna), write(' telah menyelesaikan 1 putaran.'), nl,
-            asserta(camel_finished(Warna))
+            asserta(unta_beres(Warna))
         ; % else
             true
         ),
         % If camel has finished and is beyond 'S', set position to 'S'
-        ( camel_finished(Warna), PosisiBaru \= 'S', PassedS ->
+        ( unta_beres(Warna), PosisiBaru \= 'S', PassedS ->
             NewPosisiBaru = 'S'
         ;
             NewPosisiBaru = PosisiBaru
@@ -225,7 +225,7 @@ move_camel(CurrentPos, Steps, FinalPos, PassedS) :-
 
 % Dice roll mechanism ensuring no camel moves twice per round
 kocok_dadu(Warna, Langkah) :-
-    findall(W, (posisi(W, _), \+ camel_finished(W), \+ dadu_sudah_keluar(W)), DaftarWarna),
+    findall(W, (posisi(W, _), \+ unta_beres(W), \+ dadu_sudah_keluar(W)), DaftarWarna),
     (DaftarWarna \= [] ->
         randomPermutation(DaftarWarna, WarnaAcak),
         WarnaAcak = [Warna|_],
@@ -372,7 +372,7 @@ is_valid_position(X, Y) :-
 % End the game
 akhiri_permainan :-
     findall(Warna, posisi(Warna, _), SemuaWarna),
-    findall(W, camel_finished(W), FinishedCamels),
+    findall(W, unta_beres(W), FinishedCamels),
     % If at least one camel has finished, end the game
     (FinishedCamels \= [] ->
         write('Permainan berakhir! Unta-unta berikut telah mencapai finish: '), write(FinishedCamels), nl,
@@ -386,7 +386,7 @@ hitung_pemenang :-
         pemain(Nama, PoinAwal, _, _),
         findall(20, (
             investasi(Nama, Unta, _),
-            camel_finished(Unta)
+            unta_beres(Unta)
         ), Bonuses),
         sumList(Bonuses, TotalBonus),
         Poin is PoinAwal + TotalBonus
