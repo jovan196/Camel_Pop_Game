@@ -63,14 +63,14 @@ startGame :-
 
 % Starting over game with the same players and same data
 restartGame :-
-    (sudah_mulai(_) -> write('Permainan sudah dimulai!'), nl;
-    (retractall(pemain(_, _, _, _)),
+    % (sudah_mulai(_) -> write('Permainan sudah dimulai!'), nl;
+    % (retractall(pemain(_, _, _, _)),
     tampilkan_urutan_pemain,
     tampilkan_atribut_pemain,
     buat_papan,
     buat_jejak_dadu,
     nl, write('Permainan dimulai!'), nl,
-    jalankan_giliran)).
+    jalankan_giliran.
 
 inisiasi_pemain(0) :- !.
 inisiasi_pemain(N) :-
