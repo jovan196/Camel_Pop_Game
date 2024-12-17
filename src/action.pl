@@ -3,37 +3,46 @@
 % :- include('game.pl').
 % :- include('utils.pl').
 
-% Player's turn
-giliran_pemain(Nama) :-
-    giliran_pemain_loop(Nama).
+% Giliran pemain utama
+main_giliran_pemain :-
+    findall(Nama, pemain(Nama, _, _, _), DaftarPemain),
+    jalankan_giliran_semua_pemain(DaftarPemain).
 
-giliran_pemain_loop(Nama) :-
+% Memastikan semua pemain mendapatkan giliran sebelum ronde baru
+jalankan_giliran_semua_pemain([]) :-
+    write('Semua pemain telah menyelesaikan giliran. Memulai ronde baru!'), nl,
+    reset_dadu,
+    main_giliran_pemain.
+jalankan_giliran_semua_pemain([Nama|SisaPemain]) :-
+    giliran_pemain(Nama),
+    jalankan_giliran_semua_pemain(SisaPemain).
+
+% Giliran pemain individu
+giliran_pemain(Nama) :-
     write('Giliran '), write(Nama), write('. Pilih aksi:'), nl,
     write('1. Jalankan unta'), nl,
     write('2. Pasang jebakan'), nl,
     write('3. Investasi'), nl,
-    write('4. Cek peta'), nl,
-    write('5. Tampilkan pemain'), nl,
-    write('6. Keluar'), nl,
+    write('4. Cek peta (bisa dilakukan tanpa batas)'), nl,
+    write('5. Tampilkan pemain (bisa dilakukan tanpa batas)'), nl,
     read(Pilihan),
-    (integer(Pilihan), between(1, 6, Pilihan) ->
-        aksi(Nama, Pilihan),
-        ((Pilihan = 1; Pilihan = 2; Pilihan = 5) ->
-            true;
-            giliran_pemain_loop(Nama)
-        )
+    (integer(Pilihan), between(1, 5, Pilihan) ->
+        aksi(Nama, Pilihan)
     ;
         write('Pilihan tidak valid!'), nl,
-        giliran_pemain_loop(Nama)
+        giliran_pemain(Nama)
     ).
 
-% Action handlers
+% Aksi pemain
 aksi(Nama, 1) :- jalankan_unta(Nama).
 aksi(Nama, 2) :- pasang_jebakan(Nama).
 aksi(Nama, 3) :- lakukan_investasi(Nama).
-aksi(_, 4) :- tampilkan_peta.
-aksi(_, 5) :- tampilkan_atribut_pemain.
-aksi(_, 6) :- write('Keluar dari permainan.'), nl, halt.
+aksi(_, 4) :-
+    tampilkan_peta,
+    giliran_pemain(_).  % Tidak menghabiskan giliran
+aksi(_, 5) :-
+    tampilkan_atribut_pemain,
+    giliran_pemain(_).  % Tidak menghabiskan giliran
 
 % Camel movement
 jalankan_unta(Nama) :-
@@ -65,50 +74,10 @@ jalankan_unta(Nama) :-
         write('Tidak ada unta yang tersedia untuk dijalankan.'), nl
     ).
 
-% Move camel and check if 'S' was passed
-pindahkanUnta(CurrentPos, 0, CurrentPos, false).
-pindahkanUnta(CurrentPos, Steps, FinalPos, PassedS) :-
-    Steps > 0,
-    pos_next(CurrentPos, NextPos),
-    Steps1 is Steps - 1,
-    pindahkanUnta(NextPos, Steps1, FinalPos, PassedSRest),
-    (NextPos = 'S' -> PassedS = true; PassedS = PassedSRest).
-
-% Dice roll mechanism ensuring no camel moves twice per round
-kocok_dadu(Warna, Langkah) :-
-    findall(W, (posisi(W, _), \+ unta_beres(W), \+ dadu_sudah_keluar(W)), DaftarWarna),
-    (DaftarWarna \= [] ->
-        randomPermutation(DaftarWarna, WarnaAcak),
-        WarnaAcak = [Warna|_],
-        asserta(dadu_sudah_keluar(Warna)),
-        randomBetween(1, 7, Langkah)
-    ;
-        reset_dadu,
-        kocok_dadu(Warna, Langkah)
-    ).
-
-% Check if all camels have moved in the round
-semua_dadu_sudah_keluar :-
-    findall(Warna, posisi(Warna, _), SemuaWarna),
-    findall(W, dadu_sudah_keluar(W), WarnaKeluar),
-    subset_custom(SemuaWarna, WarnaKeluar).
-
-% Reset the dice for a new round
-reset_dadu :-
-    retractall(dadu_sudah_keluar(_)),
-    write('Semua dadu telah dilempar. Memulai ronde baru.'), nl.
-
-% Update player's points
-tambahkan_poin(Nama, Poin) :-
-    pemain(Nama, PoinSekarang, Kartu, Jebakan),
-    PoinBaru is PoinSekarang + Poin,
-    retract(pemain(Nama, PoinSekarang, Kartu, Jebakan)),
-    asserta(pemain(Nama, PoinBaru, Kartu, Jebakan)).
-
-% Place trap
+% Pasang jebakan
 pasang_jebakan(Nama) :-
     pemain(Nama, Poin, Kartu, Jebakan),
-    Jebakan > 0 ->
+    (Jebakan > 0 ->
         write('Masukkan lokasi jebakan: '),
         read(Lokasi),
         write('Jenis jebakan (maju/mundur): '),
@@ -119,9 +88,10 @@ pasang_jebakan(Nama) :-
         asserta(pemain(Nama, Poin, Kartu, JebakanBaru)),
         write('Jebakan berhasil dipasang.'), nl
     ;
-        write('Anda tidak memiliki jebakan.'), nl.
+        write('Anda tidak memiliki jebakan.'), nl
+    ).
 
-% Make investment
+% Investasi
 lakukan_investasi(Nama) :-
     write('Pilih unta untuk investasi (merah, kuning, hijau, biru): '),
     read(Warna),
@@ -130,5 +100,13 @@ lakukan_investasi(Nama) :-
         length(Daftar, Panjang),
         Urutan is Panjang + 1,
         asserta(investasi(Nama, Warna, Urutan)),
-        write('Investasi pada '), write(Warna), write(' berhasil!'), nl;
-        write('Anda sudah berinvestasi pada unta ini.'), nl).
+        write('Investasi pada '), write(Warna), write(' berhasil!'), nl
+    ;
+        write('Anda sudah berinvestasi pada unta ini.'), nl
+    ).
+
+% Reset dadu untuk ronde baru
+reset_dadu :-
+    retractall(dadu_sudah_keluar(_)),
+    retractall(unta_beres(_)),
+    write('Semua dadu telah direset untuk ronde baru.'), nl.
