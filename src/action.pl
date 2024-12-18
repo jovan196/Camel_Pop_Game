@@ -86,9 +86,11 @@ pasang_jebakan(Nama) :-
         JebakanBaru is Jebakan - 1,
         retract(pemain(Nama, Poin, Kartu, Jebakan)),
         asserta(pemain(Nama, Poin, Kartu, JebakanBaru)),
-        write('Jebakan berhasil dipasang.'), nl
+        write('Jebakan berhasil dipasang.'), nl,
+        write('Sisa trap '), write(Nama), write(': '), write(JebakanBaru), write('.'), nl
     ;
-        write('Anda tidak memiliki jebakan.'), nl
+        write('Anda tidak memiliki jebakan.'), nl,
+        write('Sisa trap '), write(Nama), write(': '), write(Jebakan), write('.'), nl
     ).
 
 % Investasi
