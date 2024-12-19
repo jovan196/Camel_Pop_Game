@@ -44,6 +44,7 @@ tampilkan_atribut_pemain :-
         format('Trap ~w: ~w~n', [Nama, Jebakan])
     )).
 
+
 % Buat papan permainan
 buat_papan :-
     forall(member(Warna, [merah, kuning, hijau, biru, hitam, putih]), (
@@ -74,7 +75,7 @@ check_garis_finish :-
 jalankan_giliran([]).
 jalankan_giliran([Nama|Sisa]) :-
     format('Giliran pemain: ~w~n', [Nama]),
-    write('Pilih aksi Anda: (1) Investasi, (2) Jalankan Unta, (3) Pasang Trap, (4) Tampilkan Peta: '),
+    write('Pilih aksi Anda: (1) Investasi, (2) Jalankan Unta, (3) Pasang Trap, (4) Tampilkan Peta, (5) Info Pemain, (6) Keluar: '),
     read(Aksi),
     (   pilih_aksi(Aksi, Nama)
     ->  true
@@ -89,6 +90,8 @@ pilih_aksi(1, Nama) :- investasi(Nama).
 pilih_aksi(2, Nama) :- jalankan_unta(Nama).
 pilih_aksi(3, Nama) :- pasang_trap(Nama).
 pilih_aksi(4, _) :- tampilkan_peta.
+pilih_aksi(5, Nama) :- tampilkan_atribut_pemain_sekarang(Nama).
+pilih_aksi(6, _) :- write('Keluar  dari permainan.'), nl, halt.
 pilih_aksi(_, _) :- fail.
 
 % Aksi: jalankan unta
@@ -157,6 +160,12 @@ investasi(Nama) :-
     write('Pilih unta untuk diinvestasikan (merah/kuning/hijau/biru): '),
     read(WarnaUnta),
     format('~w berinvestasi pada unta ~w.~n', [Nama, WarnaUnta]).
+
+tampilkan_atribut_pemain_sekarang(Nama) :-
+    pemain(Nama, Poin, Kartu, Jebakan),
+    format('Kartu ~w: ~w~n', [Nama, Kartu]),
+    format('Poin ~w: ~w~n', [Nama, Poin]),
+    format('Trap ~w: ~w~n', [Nama, Jebakan]).
 
 % Display the map
 tampilkan_peta :-
