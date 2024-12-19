@@ -32,34 +32,13 @@ pos_next('M', 'N').
 pos_next('N', 'O').
 pos_next('O', 'S').
 
-% Position to coordinate mapping (clockwise)
-konversi_koordinat('S', (1,1)). 
-konversi_koordinat('A', (2,1)). 
-konversi_koordinat('B', (3,1)). 
-konversi_koordinat('C', (4,1)). 
-konversi_koordinat('D', (5,1)). 
-konversi_koordinat('E', (5,2)). 
-konversi_koordinat('F', (5,3)). 
-konversi_koordinat('G', (5,4)). 
-konversi_koordinat('H', (5,5)). 
-konversi_koordinat('I', (4,5)). 
-konversi_koordinat('J', (3,5)). 
-konversi_koordinat('K', (2,5)). 
-konversi_koordinat('L', (1,5)). 
-konversi_koordinat('M', (1,4)). 
-konversi_koordinat('N', (1,3)). 
-konversi_koordinat('O', (1,2)).
-
 % Symbol representation for camels
-unta_symbol(merah, 'UM').
-unta_symbol(kuning, 'UK').
-unta_symbol(hijau, 'UH').
-unta_symbol(biru, 'UB').
-unta_symbol(putih, 'UP').
-
-% Valid positions on the board
-is_valid_position(X, Y) :-
-    (Y = 1; Y = 5; X = 1; X = 5).
+unta_symbol(merah, '[UM]').
+unta_symbol(kuning, '[UY]').
+unta_symbol(hijau, '[UH]').
+unta_symbol(biru, '[UB]').
+unta_symbol(hitam, '[UK]').
+unta_symbol(putih, '[UP]').
 
 % Helper predicates
 sumList([], 0).

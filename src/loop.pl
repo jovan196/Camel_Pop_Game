@@ -1,9 +1,3 @@
-% Include other necessary files
-% :- include('fakta.pl').
-% :- include('game.pl').
-% :- include('action.pl').
-% :- include('utils.pl').
-
 % Start the game
 startGame :-
     write('Masukkan jumlah pemain (2-4): '),
@@ -80,7 +74,7 @@ check_garis_finish :-
 jalankan_giliran([]).
 jalankan_giliran([Nama|Sisa]) :-
     format('Giliran pemain: ~w~n', [Nama]),
-    write('Pilih aksi Anda: (1) Investasi, (2) Jalankan Unta, (3) Pasang Trap: '),
+    write('Pilih aksi Anda: (1) Investasi, (2) Jalankan Unta, (3) Pasang Trap, (4) Tampilkan Peta: '),
     read(Aksi),
     (   pilih_aksi(Aksi, Nama)
     ->  true
@@ -94,6 +88,7 @@ jalankan_giliran([Nama|Sisa]) :-
 pilih_aksi(1, Nama) :- investasi(Nama).
 pilih_aksi(2, Nama) :- jalankan_unta(Nama).
 pilih_aksi(3, Nama) :- pasang_trap(Nama).
+pilih_aksi(4, _) :- tampilkan_peta.
 pilih_aksi(_, _) :- fail.
 
 % Aksi: jalankan unta
@@ -118,13 +113,10 @@ jalankan_unta(_) :-
 % Update posisi unta
 update_posisi_unta(Warna, Langkah) :-
     posisi(Warna, PosisiLama),
-    peta(Peta),
-    length(Peta, Panjang),
-    NewIndex is min(PosisiLama + Langkah, Panjang - 1),
+    NewPos is (PosisiLama + Langkah) mod 16,  % Ensure we stay within bounds
     retract(posisi(Warna, _)),
-    asserta(posisi(Warna, NewIndex)),
-    nth0(NewIndex, Peta, PosisiBaru),
-    format('Unta ~w bergerak ~w langkah ke posisi ~w.~n', [Warna, Langkah, PosisiBaru]).
+    asserta(posisi(Warna, NewPos)),
+    format('Unta ~w bergerak ke posisi ~w~n', [Warna, NewPos]).
 
 % Unta hitam-putih mundur
 update_posisi_hitam_putih(Angka) :-
@@ -165,3 +157,116 @@ investasi(Nama) :-
     write('Pilih unta untuk diinvestasikan (merah/kuning/hijau/biru): '),
     read(WarnaUnta),
     format('~w berinvestasi pada unta ~w.~n', [Nama, WarnaUnta]).
+
+% Display the map
+tampilkan_peta :-
+    write('Posisi unta di papan 5x5:'), nl,
+    write('              1                        2                       3                       4                       5'), nl,
+    write('  +---------------------------+---------------------------+---------------------------+---------------------------+---------------------------+'), nl,
+    tampilkan_baris(1),
+    write('  +---------------------------+---------------------------+---------------------------+---------------------------+---------------------------+'), nl,
+    tampilkan_baris(2),
+    write('  +---------------------------+---------------------------+---------------------------+---------------------------+---------------------------+'), nl,
+    tampilkan_baris(3),
+    write('  +---------------------------+---------------------------+---------------------------+---------------------------+---------------------------+'), nl,
+    tampilkan_baris(4),
+    write('  +---------------------------+---------------------------+---------------------------+---------------------------+---------------------------+'), nl,
+    tampilkan_baris(5),
+    write('  +---------------------------+---------------------------+---------------------------+---------------------------+---------------------------+'), nl.
+
+tampilkan_baris(Y) :-
+    write(Y), write('  '),
+    tampilkan_kolom(Y, 1),
+    tampilkan_kolom(Y, 2),
+    tampilkan_kolom(Y, 3),
+    tampilkan_kolom(Y, 4),
+    tampilkan_kolom(Y, 5),
+    write(' '), nl.
+
+% Modified tampilkan_kolom for consistent spacing
+tampilkan_kolom(Y, X) :-
+    write('|'),
+    (is_valid_position(X, Y) ->
+        tampilkan_isi(X, Y);
+        write('                           ')),
+    write('').
+
+% Ensure only one definition of tampilkan_isi/2
+tampilkan_isi(X, Y) :-
+    findall(Symbol, (
+        posisi(Unta, Pos),
+        get_koordinat(Pos, X, Y),
+        unta_symbol(Unta, Symbol)
+    ), Symbols),
+    (Symbols = [] ->
+        write('                           ');
+        format_untas_spaced(Symbols)
+    ).
+
+% Modified format_untas_spaced to write symbols separated by commas without using atomic_list_concat/3
+format_untas_spaced(Symbols) :-
+    write('         '),
+    write_symbols(Symbols),
+    write('         ').
+
+% Helper predicate to write symbols separated by commas
+write_symbols([]).
+write_symbols([Symbol]) :-
+    write(Symbol).
+write_symbols([Symbol|Rest]) :-
+    write(Symbol),
+    write(','),
+    write_symbols(Rest).
+
+% Correct mapping in get_koordinat/3
+get_koordinat(Pos, X, Y) :-
+    (Pos =:= 0 -> X = 1, Y = 1;      % Start position (s)
+    Pos =:= 1 -> X = 2, Y = 1;       % Position a
+    Pos =:= 2 -> X = 3, Y = 1;       % Position b
+    Pos =:= 3 -> X = 4, Y = 1;       % Position c
+    Pos =:= 4 -> X = 5, Y = 1;       % Position d
+    Pos =:= 5 -> X = 5, Y = 2;       % Position e
+    Pos =:= 6 -> X = 5, Y = 3;       % Position f
+    Pos =:= 7 -> X = 5, Y = 4;       % Position g
+    Pos =:= 8 -> X = 5, Y = 5;       % Position h
+    Pos =:= 9 -> X = 4, Y = 5;       % Position i
+    Pos =:=10 -> X = 3, Y = 5;       % Position j
+    Pos =:=11 -> X = 2, Y = 5;       % Position k
+    Pos =:=12 -> X = 1, Y = 5;       % Position l
+    Pos =:=13 -> X = 1, Y = 4;       % Position m
+    Pos =:=14 -> X = 1, Y = 3;       % Position n
+    Pos =:=15 -> X = 1, Y = 2).      % Position o
+
+% Fungsi untuk menulis spasi
+repeat_space(0).
+repeat_space(N) :-
+    N > 0,
+    write(' '),
+    N1 is N - 1,
+    repeat_space(N1).
+
+% Define camel symbols with full labels
+unta_symbol(merah, '[UM]').
+unta_symbol(kuning, '[UY]').
+unta_symbol(hijau, '[UH]').
+unta_symbol(biru, '[UB]').
+unta_symbol(hitam, '[UK]').
+unta_symbol(putih, '[UP]').
+
+% Perbaiki fungsi is_valid_position untuk path unta
+is_valid_position(X, Y) :-
+    (Y = 1, X >= 1, X =< 5);    % Top row
+    (X = 5, Y >= 1, Y =< 5);    % Right column
+    (Y = 5, X >= 1, X =< 5);    % Bottom row
+    (X = 1, Y >= 1, Y =< 5).    % Left column
+
+% Debug helper - tambahkan ini untuk debugging
+debug_posisi :-
+    write('Debug Posisi Unta:'), nl,
+    forall(posisi(Warna, Pos), (
+        get_koordinat(Pos, X, Y),
+        format('Unta ~w: Pos=~w, (X,Y)=(~w,~w)~n', [Warna, Pos, X, Y])
+    )).
+
+% Hapus definisi berikut karena sudah dipindahkan ke utils.pl
+% konversi_koordinat/2 dan is_valid_position/2
