@@ -15,40 +15,40 @@
 :- dynamic(urutan_player_sekarang/1). % List of players in order of turns
 
 % Edge movement mapping - clockwise from 'S'
-pos_next('S', 'O'). 
-pos_next('O', 'N'). 
-pos_next('N', 'M'). 
-pos_next('M', 'L').
-pos_next('L', 'K'). 
-pos_next('K', 'J'). 
-pos_next('J', 'I').
-pos_next('I', 'H'). 
-pos_next('H', 'G'). 
-pos_next('G', 'F').
-pos_next('F', 'E'). 
-pos_next('E', 'D').
-pos_next('D', 'C').
-pos_next('C', 'B').
-pos_next('B', 'A').
-pos_next('A', 'S').
+pos_next('S', 'A'). 
+pos_next('A', 'B'). 
+pos_next('B', 'C'). 
+pos_next('C', 'D').
+pos_next('D', 'E'). 
+pos_next('E', 'F'). 
+pos_next('F', 'G').
+pos_next('G', 'H'). 
+pos_next('H', 'I'). 
+pos_next('I', 'J').
+pos_next('J', 'K'). 
+pos_next('K', 'L').
+pos_next('L', 'M').
+pos_next('M', 'N').
+pos_next('N', 'O').
+pos_next('O', 'S').
 
 % Position to coordinate mapping (clockwise)
 konversi_koordinat('S', (1,1)). 
-konversi_koordinat('O', (2,1)). 
-konversi_koordinat('N', (3,1)).
-konversi_koordinat('M', (4,1)). 
-konversi_koordinat('L', (5,1)). 
-konversi_koordinat('K', (5,2)).
-konversi_koordinat('J', (5,3)). 
-konversi_koordinat('I', (5,4)). 
-konversi_koordinat('H', (5,5)).
-konversi_koordinat('G', (4,5)). 
-konversi_koordinat('F', (3,5)). 
-konversi_koordinat('E', (2,5)).
-konversi_koordinat('D', (1,5)). 
-konversi_koordinat('C', (1,4)). 
-konversi_koordinat('B', (1,3)).
-konversi_koordinat('A', (1,2)).
+konversi_koordinat('A', (2,1)). 
+konversi_koordinat('B', (3,1)). 
+konversi_koordinat('C', (4,1)). 
+konversi_koordinat('D', (5,1)). 
+konversi_koordinat('E', (5,2)). 
+konversi_koordinat('F', (5,3)). 
+konversi_koordinat('G', (5,4)). 
+konversi_koordinat('H', (5,5)). 
+konversi_koordinat('I', (4,5)). 
+konversi_koordinat('J', (3,5)). 
+konversi_koordinat('K', (2,5)). 
+konversi_koordinat('L', (1,5)). 
+konversi_koordinat('M', (1,4)). 
+konversi_koordinat('N', (1,3)). 
+konversi_koordinat('O', (1,2)).
 
 % Symbol representation for camels
 unta_symbol(merah, 'UM').
