@@ -59,10 +59,19 @@ buat_papan :-
 jalankan_putaran :-
     nl, write('--- Putaran Baru Dimulai ---'), nl,
     findall(Nama, pemain(Nama, _, _, _), DaftarPemain),
-    jalankan_giliran(DaftarPemain),
+    rotate_list(DaftarPemain, DaftarPemainRotated),
+    jalankan_giliran(DaftarPemainRotated),
     (   check_garis_finish -> true % Jika ada unta mencapai garis finish, permainan berhenti
     ;   jalankan_putaran      % Jika belum, lanjut ke putaran berikutnya
     ).
+
+rotate_list(List, RotatedList) :-
+    rotate_list_helper(List, [], RotatedList).
+
+rotate_list_helper([], Acc, Acc).
+rotate_list_helper([H|T], Acc, RotatedList) :-
+    append(T, [H], NewList),
+    rotate_list_helper(NewList, [H|Acc], RotatedList).
 
 % Cek jika ada unta mencapai garis finish
 check_garis_finish :-
@@ -82,12 +91,14 @@ jalankan_giliran([Nama|Sisa]) :-
     write('Pilih aksi Anda: (1) Investasi, (2) Jalankan Unta, (3) Pasang Trap, (4) Tampilkan Peta, (5) Info Pemain, (6) Keluar: '),
     read(Aksi),
     (   pilih_aksi(Aksi, Nama)
-    ->  true
+    ->  (   (Aksi = 2; Aksi = 3) % Lanjutkan giliran hanya untuk jalankan_unta dan pasang_trap
+        ->  tampilkan_posisi_unta, % Tampilkan posisi unta setelah setiap giliran
+            jalankan_giliran(Sisa)
+        ;   jalankan_giliran([Nama|Sisa]) % Tetap di giliran yang sama untuk aksi lainnya
+        )
     ;   write('Aksi tidak valid! Silakan coba lagi.'), nl,
         jalankan_giliran([Nama])
-    ),
-    tampilkan_posisi_unta, % Tampilkan posisi unta setelah setiap giliran
-    jalankan_giliran(Sisa).
+    ).
 
 % Pilih aksi pemain
 pilih_aksi(1, Nama) :- investasi(Nama).
@@ -98,8 +109,14 @@ pilih_aksi(5, Nama) :- tampilkan_atribut_pemain_sekarang(Nama).
 pilih_aksi(6, _) :- write('Keluar  dari permainan.'), nl, halt.
 pilih_aksi(_, _) :- fail.
 
+tambahkan_poin(Nama, Poin) :-
+    pemain(Nama, PoinSekarang, Kartu, Jebakan),
+    PoinBaru is PoinSekarang + Poin,
+    retract(pemain(Nama, PoinSekarang, Kartu, Jebakan)),
+    asserta(pemain(Nama, PoinBaru, Kartu, Jebakan)).
+
 % Aksi: jalankan unta
-jalankan_unta(_) :-
+jalankan_unta(Nama) :-
     write('Mengocok dadu...'), nl,
     random(1, 7, AngkaMerah),
     random(1, 7, AngkaKuning),
@@ -115,7 +132,8 @@ jalankan_unta(_) :-
     update_posisi_unta(kuning, AngkaKuning),
     update_posisi_unta(hijau, AngkaHijau),
     update_posisi_unta(biru, AngkaBiru),
-    update_posisi_hitam_putih(AngkaHitamPutih).
+    update_posisi_hitam_putih(AngkaHitamPutih),
+    tambahkan_poin(Nama,10).
 
 % Update posisi unta
 update_posisi_unta(Warna, Langkah) :-
