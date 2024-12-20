@@ -50,29 +50,84 @@ jalankan_unta(Nama) :-
         posisi(Warna, PosisiAwal),
         write('Unta '), write(Warna), write(' di posisi '), write(PosisiAwal),
         write(' bergerak '), write(Langkah), write(' langkah.'), nl,
-        pindahkanUnta(PosisiAwal, Langkah, PosisiBaru, PassedS),
-        putaran_unta(Warna, LapCount),
-        ( PassedS, LapCount = 0 ->
-            LapCount1 is LapCount + 1,
-            retract(putaran_unta(Warna, LapCount)),
-            asserta(putaran_unta(Warna, LapCount1)),
-            write('Unta '), write(Warna), write(' telah menyelesaikan 1 putaran.'), nl,
-            asserta(unta_beres(Warna))
-        ;
-            true
-        ),
-        ( unta_beres(Warna), PosisiBaru \= 'S', PassedS ->
-            NewPosisiBaru = 'S'
-        ;
-            NewPosisiBaru = PosisiBaru
-        ),
-        retract(posisi(Warna, PosisiAwal)),
-        asserta(posisi(Warna, NewPosisiBaru)),
-        tambahkan_poin(Nama, 10),
-        write('Unta '), write(Warna), write(' sekarang di posisi '), write(NewPosisiBaru), nl
+        pindahkan_tumpukan(Warna, Langkah),
+        tambahkan_poin(Nama, 10)
     ;
         write('Tidak ada unta yang tersedia untuk dijalankan.'), nl
     ).
+
+% Pindahkan seluruh tumpukan unta jika diperlukan
+pindahkan_tumpukan(Warna, Langkah) :-
+    posisi(Warna, PosisiAwal),
+    tumpukan(PosisiAwal, Tumpukan),
+    pisahkan_tumpukan(Warna, Tumpukan, TumpukanDiAtas, TumpukanDiBawah),
+    (TumpukanDiAtas = [] -> % Jika tidak ada unta di atas
+        NewTumpukan = [Warna|TumpukanDiBawah]
+    ;
+        NewTumpukan = [Warna|TumpukanDiAtas] % Pindahkan unta bersama yang di atasnya
+    ),
+    (Warna = hitam ; Warna = putih -> % Logika khusus untuk unta hitam dan putih
+        (Langkah > 0 -> % Jika maju, validasi blok tujuan
+            PosisiBaruSementara is PosisiAwal + Langkah,
+            (validasi_posisi(PosisiBaruSementara, PosisiBaru) ->
+                update_posisi_tumpukan(NewTumpukan, PosisiAwal, PosisiBaru)
+            ;
+                write('Unta '), write(Warna), write(' tidak dapat bergerak ke S/F block.'), nl
+            )
+        ;
+            LangkahNegatif is abs(Langkah), % Jika mundur
+            PosisiBaruSementara is PosisiAwal - LangkahNegatif,
+            (PosisiBaruSementara >= 0 ->
+                update_posisi_tumpukan(NewTumpukan, PosisiAwal, PosisiBaruSementara)
+            ;
+                write('Unta '), write(Warna), write(' tidak dapat bergerak lebih mundur dari block A.'), nl
+            )
+        )
+    ;
+        PosisiBaruSementara is PosisiAwal + Langkah,
+        validasi_posisi(PosisiBaruSementara, PosisiBaru),
+        update_posisi_tumpukan(NewTumpukan, PosisiAwal, PosisiBaru)
+    ).
+
+% Pisahkan tumpukan menjadi unta di atas dan di bawah unta yang akan bergerak
+pisahkan_tumpukan(Warna, [Warna|Ekor], [], Ekor) :- !.
+pisahkan_tumpukan(Warna, [Unta|Ekor], [Unta|TumpukanDiAtas], TumpukanDiBawah) :-
+    pisahkan_tumpukan(Warna, Ekor, TumpukanDiAtas, TumpukanDiBawah).
+
+% Validasi posisi baru (unta tidak boleh berada di S atau F)
+validasi_posisi(Posisi, Posisi) :-
+    Posisi \= 'S', Posisi \= 'F', !.
+validasi_posisi(_, _) :-
+    fail.
+
+% Update posisi tumpukan
+update_posisi_tumpukan(Tumpukan, PosisiAwal, PosisiBaru) :-
+    retract(tumpukan(PosisiAwal, Lama)),
+    subtract(Lama, Tumpukan, Sisa),
+    (Sisa = [] -> retract(posisi(_, PosisiAwal)) ; asserta(tumpukan(PosisiAwal, Sisa))),
+    (tumpukan(PosisiBaru, TumpukanLama) ->
+        append(Tumpukan, TumpukanLama, TumpukanBaru),
+        retract(tumpukan(PosisiBaru, _)),
+        asserta(tumpukan(PosisiBaru, TumpukanBaru))
+    ;
+        asserta(tumpukan(PosisiBaru, Tumpukan))),
+    update_posisi_berurutan(Tumpukan, PosisiBaru).
+
+% Update posisi tiap unta dalam tumpukan
+update_posisi_berurutan([], _).
+update_posisi_berurutan([Warna|Ekor], Posisi) :-
+    retract(posisi(Warna, _)),
+    asserta(posisi(Warna, Posisi)),
+    update_posisi_berurutan(Ekor, Posisi).
+
+% Tambahkan poin ke pemain
+tambahkan_poin(Nama, PoinTambahan) :-
+    pemain(Nama, Poin, Kartu, Jebakan),
+    PoinBaru is Poin + PoinTambahan,
+    retract(pemain(Nama, Poin, Kartu, Jebakan)),
+    asserta(pemain(Nama, PoinBaru, Kartu, Jebakan)),
+    write('Poin '), write(Nama), write(' bertambah menjadi '), write(PoinBaru), nl.
+
 
 % Pasang jebakan
 pasang_jebakan(Nama) :-

@@ -106,7 +106,7 @@ jalankan_unta(_) :-
     format('Dadu kuning: ~w~n', [AngkaKuning]),
     format('Dadu hijau: ~w~n', [AngkaHijau]),
     format('Dadu biru: ~w~n', [AngkaBiru]),
-    format('Dadu hitam-putih: ~w~n', [AngkaHitamPutih]),
+    format('Dadu abu-abu: ~w~n', [AngkaHitamPutih]),
     update_posisi_unta(merah, AngkaMerah),
     update_posisi_unta(kuning, AngkaKuning),
     update_posisi_unta(hijau, AngkaHijau),
@@ -256,10 +256,10 @@ repeat_space(N) :-
 
 % Define camel symbols with full labels
 unta_symbol(merah, '[UM]').
-unta_symbol(kuning, '[UY]').
+unta_symbol(kuning, '[UK]').
 unta_symbol(hijau, '[UH]').
 unta_symbol(biru, '[UB]').
-unta_symbol(hitam, '[UK]').
+unta_symbol(hitam, '[UI]').
 unta_symbol(putih, '[UP]').
 
 % Perbaiki fungsi is_valid_position untuk path unta
