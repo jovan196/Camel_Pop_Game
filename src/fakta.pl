@@ -32,6 +32,10 @@ pos_next('M', 'N').
 pos_next('N', 'O').
 pos_next('O', 'S').
 
+% Symbol representation for traps
+trap_symbol(maju, '(Trap>)').
+trap_symbol(mundur, '(<Trap)').
+
 % Symbol representation for camels
 unta_symbol(merah, '[UM]').
 unta_symbol(kuning, '[UY]').
