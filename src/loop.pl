@@ -23,10 +23,14 @@ inisiasi_pemain(0) :- !.
 inisiasi_pemain(N) :-
     write('Masukkan nama pemain '), write(N), write(': '),
     read(Nama),
-    (   pemain(Nama, _, _, _) -> % Cek pemain duplikat
-        (write('Pemain sudah ada! Silakan masukkan nama lain.'), nl,
-        inisiasi_pemain(N));
-        (asserta(pemain(Nama, 30, [merah, kuning, hijau, biru], 1)),
+    (   atom_chars(Nama, Chars), member(Char, Chars),
+        char_code(Char, Code), Code >= 48, Code =< 57 % Cek kode ASCII
+    ->  (write('Nama pemain tidak bisa mengandung angka! Silakan masukan nama lain.'), nl,
+        inisiasi_pemain(N))
+    ;   pemain(Nama, _, _, _) % Cek pemain duplikat
+    ->  (write('Pemain sudah ada! Silakan masukkan nama lain.'), nl,
+        inisiasi_pemain(N))
+    ;   (asserta(pemain(Nama, 30, [merah, kuning, hijau, biru], 1)),
         N1 is N - 1,
         inisiasi_pemain(N1))).
 
