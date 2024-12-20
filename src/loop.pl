@@ -173,9 +173,26 @@ tampilkan_posisi_unta :-
 
 % Aksi: pasang trap
 pasang_trap(Nama) :-
-    write('Pasang trap di posisi mana? '),
-    read(Posisi),
-    format('~w memasang trap di posisi ~w.~n', [Nama, Posisi]).
+    pemain(Nama, Poin, Kartu, Jebakan),
+    (Jebakan > 0 ->
+        write('Pasang trap di posisi mana? '),
+        read(Lokasi),
+        (get_koordinat(Lokasi, X, Y), posisi(_, pos), get_koordinat(pos, X, Y)
+        ->  (write('Terdapat unta pada lokasi pemasangan'), nl,
+            pasang_trap(Nama))
+        ;   write('Jenis jebakan (maju/mundur): '),
+            read(Jenis),
+            asserta(jebakan(Lokasi, Jenis)),
+            JebakanBaru is Jebakan - 1,
+            retract(pemain(Nama, Poin, Kartu, Jebakan)),
+            asserta(pemain(Nama, Poin, Kartu, JebakanBaru)),
+            format('~w memasang trap di posisi ~w.~n', [Nama, Lokasi]), nl,
+            write('Sisa trap '), write(Nama), write(': '), write(JebakanBaru), write('.'), nl
+            )
+    ;
+        write('Anda tidak memiliki jebakan.'), nl,
+        write('Sisa trap '), write(Nama), write(': '), write(Jebakan), write('.'), nl
+    ).
 
 % Aksi: investasi
 investasi(Nama) :-
@@ -229,10 +246,23 @@ tampilkan_isi(X, Y) :-
         get_koordinat(Pos, X, Y),
         unta_symbol(Unta, Symbol)
     ), Symbols),
-    (Symbols = [] ->
-        write('                           ');
-        format_untas_spaced(Symbols)
+    (   Symbols \= []
+    ->  format_untas_spaced(Symbols)
+    ;   findall(Symbol, (
+            jebakan(Lokasi, Jenis),
+            get_koordinat(Lokasi, X, Y),
+            trap_symbol(Jenis, Symbol)
+        ), Symbols),
+        (   Symbols \= []
+        ->  format_traps_spaced(Symbols))
+        ; write('                           ')
     ).
+
+% Modified format_traps_spaced to write symbols separated by commas without using atomic_list_concat/3
+format_traps_spaced(Symbols) :-
+    write('       '),
+    write_symbols(Symbols),
+    write('        ').
 
 % Modified format_untas_spaced to write symbols separated by commas without using atomic_list_concat/3
 format_untas_spaced(Symbols) :-
