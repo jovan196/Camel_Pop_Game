@@ -6,7 +6,7 @@ Teknologi yang digunakan dalam pembuatan: GNU Prolog
 
 Cara Memulai
 1. Clone repositori
-   git clone repository, lalu ketik cd (nama folder repository)
+   Lakukan git clone repository, lalu ketik cd (nama folder repository)
 2. Buka GNU Prolog
    file > change directory > (pilih direktori folder yang berisi repositori dan file-file yang ada) > src
 3. Jalankan main.pl
